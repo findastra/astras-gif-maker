@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This is **Gif Giraffe**, a pet app in Astra's PetOS. It is a placeholder.
+This is **Gif Giraffe**, a pet in Astra's PetOS. Its pet program is **Astra's GIF Maker**, and its native program (`astras-gif-maker-20261022.html`) makes GIFs in the browser.
 
 - Read `pet.json` and `PET-FILES` rules in `astras-pet-os` before changing anything.
 - Keep `pet.json`, `sprite.json` and `index.html` real files; the hub checks them.
