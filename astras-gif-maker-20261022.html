@@ -638,15 +638,25 @@
     runGifBuild(seq, size, quality, true);
   });
 
-  // Builds the gif. If nothing happens for a few seconds — the most common
-  // cause is the browser blocking/stalling the external worker script —
-  // it automatically retries once with workers disabled (everything runs
-  // on the main thread instead, which can't hang on a worker load).
-  function runGifBuild(seq, size, quality, allowFallback){
+  // gif.js encodes only inside web workers (with workers: 0 it never finishes), and browsers refuse
+  // to start a worker from a script on another site. So the worker script is fetched once from
+  // cdnjs and started from a blob: address, which counts as this page's own.
+  let gifWorkerUrl = null;
+  async function loadGifWorker(){
+    if(gifWorkerUrl) return gifWorkerUrl;
+    const res = await fetch('https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.worker.js');
+    if(!res.ok) throw new Error('gif worker script: ' + res.status);
+    gifWorkerUrl = URL.createObjectURL(new Blob([await res.text()], { type: 'application/javascript' }));
+    return gifWorkerUrl;
+  }
+
+  // Builds the gif. If no frame has finished after a few seconds, it retries
+  // once with a single worker; the watchdog stops as soon as progress shows.
+  async function runGifBuild(seq, size, quality, allowFallback){
     buildBtn.disabled = true;
     progress.style.display = 'block';
     progressBar.style.width = '0%';
-    exportMsg.textContent = allowFallback ? 'building your gif…' : 'retrying without background workers…';
+    exportMsg.textContent = allowFallback ? 'building your gif…' : 'still working, trying again…';
     exportMsg.className = 'msg';
     resultBox.style.display = 'none';
     downloadLink.style.display = 'none';
@@ -654,9 +664,19 @@
 
     let settled = false;
     let gif;
-    const useWorkers = allowFallback; // first attempt uses workers; the retry does not
 
-    const watchdog = allowFallback ? setTimeout(() => {
+    let workerScript;
+    try{
+      workerScript = await loadGifWorker();
+    } catch(err){
+      exportMsg.textContent = 'could not load the gif maker’s encoder — check the internet connection';
+      exportMsg.className = 'msg err';
+      buildBtn.disabled = false;
+      progress.style.display = 'none';
+      return;
+    }
+
+    let watchdog = allowFallback ? setTimeout(() => {
       if(settled) return;
       settled = true;
       try{ gif.abort(); }catch(e){}
@@ -664,17 +684,12 @@
     }, 6000) : null;
 
     try{
-      gif = new GIF(useWorkers ? {
-        workers: 2,
+      gif = new GIF({
+        workers: allowFallback ? 2 : 1,
         quality: quality,
         width: size,
         height: size,
-        workerScript: 'https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.worker.js'
-      } : {
-        workers: 0,
-        quality: quality,
-        width: size,
-        height: size
+        workerScript: workerScript
       });
     } catch(err){
       if(watchdog) clearTimeout(watchdog);
@@ -696,6 +711,7 @@
 
     gif.on('progress', p => {
       if(settled) return;
+      if(watchdog){ clearTimeout(watchdog); watchdog = null; } // it is working: let big gifs take their time
       progressBar.style.width = Math.round(p*100)+'%';
     });
 
