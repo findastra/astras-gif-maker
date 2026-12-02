@@ -20,10 +20,11 @@ class CommandTests(unittest.TestCase):
         p, r = build()
         a = r.args
         self.assertEqual(a.count("-i"), 10)
-        # pictures first, then voices, each path passed as one argument (spaces survive)
-        self.assertEqual(a[a.index("-i") + 1], "/pics/slide 0.png")
-        self.assertIn("/voice/v4.wav", a)
-        self.assertEqual(a[-1], "/out/v.mp4")
+        # pictures first, then voices, each path passed as one argument (spaces survive);
+        # str(Path(...)) so the test also passes on Windows, where the separator is a backslash
+        self.assertEqual(a[a.index("-i") + 1], str(Path("/pics/slide 0.png")))
+        self.assertIn(str(Path("/voice/v4.wav")), a)
+        self.assertEqual(a[-1], str(Path("/out/v.mp4")))
         self.assertEqual(a[a.index("-t") + 1], f"{p.total:.4f}")
         for flag, val in (("-c:v", "libx264"), ("-pix_fmt", "yuv420p"), ("-c:a", "aac"), ("-r", "30")):
             self.assertEqual(a[a.index(flag) + 1], val)
