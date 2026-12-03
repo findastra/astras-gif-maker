@@ -258,6 +258,18 @@
 
   .result{ margin-top:14px; text-align:center; display:none; }
   .result img{ max-width:100%; border-radius:8px; border:1px solid var(--edge); }
+
+  /* Inside its tool box on Gif Giraffe's pet program page (?embed), the way Astra's Window Star sits in its own
+     (2026-12-03, hub card 511): no background of its own, so its panels sit right on the page; no title, by-line or
+     footer, since the tool box carries the label and nothing in a tool box opens another page (Astra, 2026-11-30); and
+     the box is told the page's height, so there is no scroll bar inside. A dark color-scheme here and a normal one on
+     the page around it make the browser paint an opaque backdrop behind the frame, so the embed declares normal; every
+     colour on this page is set by hand anyway. Opened on its own, nothing changes. Claude Opus 5.5 (claude-opus-5-5). */
+  :root:has(body.embed), body.embed{ background: transparent; }
+  :root:has(body.embed){ color-scheme: normal; }
+  :root:has(body.embed), body.embed{ min-height: 0; }
+  body.embed .wrap{ padding: 4px 0 8px; }
+  body.embed .prog-head, body.embed .prog-foot{ display: none; }
 </style>
 </head>
 <body>
@@ -783,6 +795,21 @@
   // ---------- init ----------
   updateSparkleUI();
   resetPreview();
+
+  // ---------- in a tool box (?embed) ----------
+  // Like Astra's Window Star: the pet program page that holds this page in its tool box listens for
+  // { type: 'tool-panel-height' } from this frame only, and sizes the box to fit, so nothing scrolls inside it.
+  const embed = new URLSearchParams(location.search).has('embed');
+  document.body.classList.toggle('embed', embed);
+  const wrap = document.querySelector('.wrap');
+  function tellHeight(){
+    if (embed && window.parent !== window) window.parent.postMessage({ type: 'tool-panel-height', height: Math.ceil(wrap.getBoundingClientRect().height) + 2 }, '*');
+  }
+  if (embed){
+    tellHeight();
+    window.addEventListener('load', tellHeight);
+    if (window.ResizeObserver) new ResizeObserver(tellHeight).observe(wrap);
+  }
 </script>
 </body>
 </html>
