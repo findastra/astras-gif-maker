@@ -10,6 +10,11 @@ Its pixel twin and nine mood frames are in the hub at `art/frames/gif-giraffe/`,
 
 Open `index.html` in a browser and press **Open Astra's GIF Maker**, or open `astras-gif-maker-20261022.html` directly.
 
+It is also on GitHub Pages: https://findastra.github.io/astras-gif-maker/astras-gif-maker-20261022.html. Gif
+Giraffe's pet program page in the hub shows that page inside its own tool box (`gif-maker-tool`), opened with
+`?embed`, the way Astra's Window Star sits in Portfolio Puffer's: no title or footer, no background of its own, and the
+page tells the box its height so nothing scrolls inside.
+
 ## What Astra's GIF Maker does
 
 - **Frames** — drop in or pick images, reorder them, remove them.
